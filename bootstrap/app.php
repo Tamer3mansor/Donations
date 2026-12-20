@@ -13,6 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render بيقفل TLS قبل الحاوية وبيبعت X-Forwarded-Proto، فمن غير السطر ده
+        // Laravel هيفتكر إن الطلب http ويولّد روابط http والفورمات تبوظ.
+        $middleware->trustProxies(at: '*');
+
         $middleware->web(append: [
             SetTenant::class,
         ]);

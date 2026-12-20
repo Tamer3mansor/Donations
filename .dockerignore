@@ -1,0 +1,15 @@
+.git
+.gitignore
+.gitattributes
+.editorconfig
+vendor
+node_modules
+.env
+.env.*
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+tests
+phpunit.xml
+README.md

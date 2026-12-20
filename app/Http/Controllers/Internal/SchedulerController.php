@@ -10,7 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * بديل الـ cron على استضافة مفيهاش scheduler.
  * cron-job.org (أو أي خدمة) تضرب:
- *   GET /internal/run-scheduler?token=...
+ *   GET /internal/run-scheduler?token=...              → schedule:run
+ *   GET /internal/run-scheduler?token=...&task=backup  → نسخة احتياطية فورية
  * والـ token متخزن في SCHEDULER_TOKEN. لو مش متظبط، الراوت بيقفل.
  */
 class SchedulerController extends Controller
@@ -27,6 +28,13 @@ class SchedulerController extends Controller
 
         if (! hash_equals($expected, $given)) {
             abort(403);
+        }
+
+        if ($request->query('task') === 'backup') {
+            Artisan::call('donations:backup');
+
+            return response(trim(Artisan::output()) ?: 'backup ran', 200)
+                ->header('Content-Type', 'text/plain');
         }
 
         Artisan::call('schedule:run');

@@ -1,0 +1,91 @@
+# Blueprint اختياري: لو حبيت Render يعمل الخدمة كلها من الملف ده
+# (New → Blueprint → اختار الريبو). القيم اللي جنبها sync: false هيسألك عليها وقت الإنشاء.
+# ملحوظة: الخدمة اللي بتتعمل من Blueprint بتتدار من الملف ده، فتغيير الـ env من الداشبورد
+# بيرجع لأصله مع أول sync. لو مش عايز ده، اعمل الخدمة يدوي من الداشبورد.
+services:
+  - type: web
+    name: donations
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_LOCALE
+        value: ar
+      - key: APP_FALLBACK_LOCALE
+        value: en
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+
+      # قاعدة البيانات: TiDB Cloud Starter (MySQL)
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_HOST
+        sync: false
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA
+        value: /etc/ssl/certs/ca-certificates.crt
+
+      # الجلسات والكاش
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+
+      # المرفقات: Supabase Storage (S3-compatible)
+      - key: FILESYSTEM_DISK
+        value: local
+      - key: ATTACHMENTS_DISK
+        value: s3
+      - key: ATTACHMENTS_MAX_KB
+        value: "5120"
+      - key: DONATIONS_CURRENCY
+        value: EGP
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        sync: false
+      - key: AWS_BUCKET
+        sync: false
+      - key: AWS_ENDPOINT
+        sync: false
+      - key: AWS_USE_PATH_STYLE_ENDPOINT
+        value: "true"
+
+      # تشغيل الـ scheduler من cron-job.org
+      - key: SCHEDULER_TOKEN
+        sync: false
+
+      # حساب المدير الأول — يشتغل مرة واحدة بس (لو فيه مستخدمين مش بيعمل حاجة)
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: مدير الجهة
+      - key: INSTITUTION_NAME
+        value: جمعية القرية
+
+      - key: MAIL_MAILER
+        value: log
