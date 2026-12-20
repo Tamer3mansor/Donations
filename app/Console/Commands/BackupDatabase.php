@@ -72,9 +72,10 @@ class BackupDatabase extends Command
 
             $sql .= "\nDROP TABLE IF EXISTS `{$table}`;\n".$create[1].";\n";
 
-            $rows = $pdo->query("SELECT * FROM `{$table}`");
+            $stmt = $pdo->query("SELECT * FROM `{$table}`");
 
-            foreach ($rows as $row) {
+            // FETCH_ASSOC صريح: الافتراضي ممكن يرجّع أسماء وأرقام الأعمدة مع بعض
+            while (($row = $stmt->fetch(PDO::FETCH_ASSOC)) !== false) {
                 $columns = array_map(fn ($c) => "`{$c}`", array_keys($row));
                 $values = array_map(
                     fn ($v) => $v === null ? 'NULL' : $pdo->quote((string) $v),
