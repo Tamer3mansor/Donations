@@ -16,9 +16,10 @@ WORKDIR /var/www/html
 
 # طبقة الاعتماديات لوحدها عشان الـ build cache
 COPY composer.json composer.lock ./
-# league/flysystem-aws-s3-v3 مش موجود في الـ lock الأصلي. أول build بيعمل update ليه،
-# وبعد ما الـ lock يتحدّث (composer update محليًا) الـ build بيرجع لـ install عادي.
-RUN if grep -q 'league/flysystem-aws-s3-v3' composer.lock; then \
+# الحزمة league/flysystem-aws-s3-v3 موجودة في الـ lock الحالي، فالـ build بيعمل install عادي.
+# المطابقة على اسم الحزمة نفسه في قائمة packages — مش أي ذكر ليها جوه suggest بتاع laravel/framework
+# (الذكر ده كان بيخلي الشرط يتحقق غلط والـ build يروح على install بحزمة ناقصة).
+RUN if grep -q '"name": "league/flysystem-aws-s3-v3"' composer.lock; then \
         composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader; \
     else \
         composer update league/flysystem-aws-s3-v3 --with-all-dependencies --no-interaction --no-scripts --no-autoloader; \
