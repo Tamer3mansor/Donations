@@ -47,7 +47,12 @@
                             <td>{{ $case->target_amount_piasters ? \App\Support\Money::format($case->target_amount_piasters) : '—' }}</td>
                             <td>{{ $case->is_recurring ? (\App\Models\DonationCase::recurrences()[$case->recurrence] ?? '—') : 'لا' }}</td>
                             <td>{{ $case->attachments_count }}</td>
-                            <td>{{ $case->next_due_on?->format('Y-m-d') ?? '—' }}</td>
+                            <td>
+                                {{ $case->next_due_on?->format('Y-m-d') ?? '—' }}
+                                @if($case->is_recurring && $case->isOpen() && $case->next_due_on && $case->next_due_on->isPast())
+                                    <span class="pill pill-out">مستحقة</span>
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                     </tbody>

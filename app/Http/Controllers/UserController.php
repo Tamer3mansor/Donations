@@ -53,6 +53,10 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('status', 'تم إضافة المستخدم.');
     }
 
+    /**
+     * "حذف" المستخدم هنا = تعطيل بس: الصف بيفضل موجود عشان الحركات القديمة
+     * تفضل مربوطة باسمه، وبيتقفل عليه الدخول من غير ما يتشال أي بيانات.
+     */
     public function destroy(Request $request, User $user): RedirectResponse
     {
         $this->authorize('delete', $user);
@@ -60,5 +64,14 @@ class UserController extends Controller
         $user->update(['is_active' => false]);
 
         return redirect()->route('users.index')->with('status', 'تم إيقاف الحساب (مش محذوف، عشان الحركات القديمة تفضل مربوطة بيه).');
+    }
+
+    public function activate(Request $request, User $user): RedirectResponse
+    {
+        $this->authorize('delete', $user);
+
+        $user->update(['is_active' => true]);
+
+        return redirect()->route('users.index')->with('status', 'تم تنشيط الحساب تاني.');
     }
 }

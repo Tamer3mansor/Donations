@@ -80,6 +80,15 @@ class TransactionController extends Controller
             ->with('status', 'تم تسجيل الحركة وتحديث رصيد الصندوق.');
     }
 
+    /**
+     * مفيش صفحة تفاصيل مستقلة للحركة. الراوت موجود عشان أي لينك قديم
+     * أو عنوان متخربط يرجّع 404 مفهوم بدل 405 Method Not Allowed.
+     */
+    public function show(int $transaction): never
+    {
+        abort(404);
+    }
+
     public function destroy(Request $request, int $transaction): RedirectResponse
     {
         $transaction = $this->transactions->find($transaction);

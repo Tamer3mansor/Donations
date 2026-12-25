@@ -18,7 +18,8 @@
             </label>
 
             <label>المبلغ ({{ config('donations.currency') }})
-                <input type="text" name="amount" value="{{ old('amount') }}" placeholder="250.00" required>
+                <input type="text" name="amount" value="{{ old('amount') }}" placeholder="250.00" inputmode="decimal">
+                @error('amount')<span class="field-error">{{ $message }}</span>@enderror
             </label>
 
             <label>طريقة الدفع
@@ -28,6 +29,7 @@
                         <option value="{{ $value }}" @selected(old('method') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
+                @error('method')<span class="field-error">{{ $message }}</span>@enderror
             </label>
         </div>
 
@@ -44,6 +46,7 @@
             </label>
             <label>المستلم
                 <input type="text" name="recipient" value="{{ old('recipient') }}" placeholder="خزنة الجمعية">
+                @error('recipient')<span class="field-error">{{ $message }}</span>@enderror
             </label>
         </div>
 
@@ -55,6 +58,7 @@
                         <option value="{{ $case->id }}" @selected((int) old('case_id') === $case->id)>{{ $case->title }}</option>
                     @endforeach
                 </select>
+                @error('case_id')<span class="field-error">{{ $message }}</span>@enderror
             </label>
 
             <label>الصيدلية (لو سداد)
@@ -64,6 +68,7 @@
                         <option value="{{ $pharmacy->id }}" @selected((int) old('pharmacy_id') === $pharmacy->id)>{{ $pharmacy->name }}</option>
                     @endforeach
                 </select>
+                @error('pharmacy_id')<span class="field-error">{{ $message }}</span>@enderror
             </label>
 
             <label>دين الصيدلية (اختياري)

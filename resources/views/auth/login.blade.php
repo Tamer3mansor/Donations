@@ -26,8 +26,6 @@
         </label>
         <button type="submit" class="btn btn-primary btn-block">دخول</button>
     </form>
-
-    <p class="muted small">الحساب التجريبي: admin@example.com / password</p>
 </div>
 </body>
 </html>

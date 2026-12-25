@@ -7,6 +7,7 @@ use App\Models\Fund;
 use App\Models\PharmacyDebt;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Support\Money;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,8 @@ class TransactionService
             $institutionId = $this->tenant->requireId();
 
             $fund = $this->lockFund($institutionId);
+
+            $this->guardAgainstOverspend($fund, $data, $amount, $institutionId);
 
             $transaction = Transaction::create([
                 'institution_id' => $institutionId,
@@ -89,6 +92,54 @@ class TransactionService
 
             $transaction->delete();
         });
+    }
+
+    /**
+     * منع الصرف أكبر من الرصيد، ومنع سداد أكبر من المتبقي على الدين.
+     * الاتنين بيتقفلوا على صف الصندوق/الدين جوه نفس الـ DB transaction.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function guardAgainstOverspend(Fund $fund, array $data, int $amount, int $institutionId): void
+    {
+        $type = (string) ($data['type'] ?? '');
+
+        $isOutgoing = in_array($type, [Transaction::TYPE_WITHDRAW_TO_CASE, Transaction::TYPE_PHARMACY_PAYMENT], true);
+
+        if ($isOutgoing) {
+            $available = (int) $fund->current_balance;
+
+            if ($amount > $available) {
+                throw ValidationException::withMessages([
+                    'amount' => 'الرصيد غير كافي: المتاح في الصندوق '.Money::format($available)
+                        .' والصرف المطلوب '.Money::format($amount).'.',
+                ]);
+            }
+        }
+
+        $debtId = $data['pharmacy_debt_id'] ?? null;
+
+        if ($debtId === null || $debtId === '') {
+            return;
+        }
+
+        $debt = PharmacyDebt::withoutGlobalScope('institution')
+            ->where('institution_id', $institutionId)
+            ->whereKey((int) $debtId)
+            ->lockForUpdate()
+            ->first();
+
+        if (! $debt) {
+            return;
+        }
+
+        $remaining = (int) $debt->amount_piasters - (int) $debt->paid_piasters;
+
+        if ($amount > $remaining) {
+            throw ValidationException::withMessages([
+                'amount' => 'المبلغ أكبر من المتبقي على الدين ('.Money::format($remaining).').',
+            ]);
+        }
     }
 
     private function lockFund(int $institutionId): Fund

@@ -38,6 +38,8 @@ Route::middleware('auth')->group(function () {
     Route::get('transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('transactions/create', [TransactionController::class, 'create'])->name('transactions.create');
     Route::post('transactions', [TransactionController::class, 'store'])->name('transactions.store');
+    // مفيش صفحة تفاصيل لحركة — بنرجّع 404 واضح بدل صفحة 405 من الـ framework.
+    Route::get('transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
     Route::delete('transactions/{transaction}', [TransactionController::class, 'destroy'])->name('transactions.destroy');
 
     Route::resource('pharmacies', PharmacyController::class);
@@ -48,6 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::get('users/create', [UserController::class, 'create'])->name('users.create');
     Route::post('users', [UserController::class, 'store'])->name('users.store');
     Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::patch('users/{user}/activate', [UserController::class, 'activate'])->name('users.activate');
 
     Route::get('institution', [InstitutionController::class, 'edit'])->name('institution.edit');
     Route::put('institution', [InstitutionController::class, 'update'])->name('institution.update');

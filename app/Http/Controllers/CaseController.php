@@ -51,9 +51,7 @@ class CaseController extends Controller
 
         $case = $this->service->create($data, is_array($files) ? $files : [$files], $request->user());
 
-        return redirect()
-            ->route('cases.show', $case)
-            ->with('status', 'تم حفظ الحالة.');
+        return $this->redirectToCase($case, 'تم حفظ الحالة.');
     }
 
     public function show(int $case): View
@@ -93,9 +91,22 @@ class CaseController extends Controller
 
         $this->service->update($case, $data, is_array($files) ? $files : [$files], $request->user());
 
-        return redirect()
-            ->route('cases.show', $case)
-            ->with('status', 'تم تحديث الحالة.');
+        return $this->redirectToCase($case, 'تم تحديث الحالة.');
+    }
+
+    /**
+     * لو مرفق فشل، الحالة بتتحفظ برضه وبيظهر تحذير بدل ما كل الإدخال يضيع.
+     */
+    private function redirectToCase(DonationCase $case, string $status): RedirectResponse
+    {
+        $redirect = redirect()->route('cases.show', $case)->with('status', $status);
+
+        if ($this->service->failedAttachments > 0) {
+            $redirect->with('warning', 'الحالة اتحفظت، بس '.$this->service->failedAttachments
+                .' مرفق مش اترفع — فيه مشكلة في إعدادات التخزين. راجع اللوج أو كلّم مدير النظام.');
+        }
+
+        return $redirect;
     }
 
     public function destroy(int $case): RedirectResponse

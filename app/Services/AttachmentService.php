@@ -7,9 +7,11 @@ use App\Models\DonationCase;
 use App\Models\User;
 use App\Support\TenantContext;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -38,7 +40,29 @@ class AttachmentService
             strtolower($extension)
         );
 
-        Storage::disk($this->disk())->putFileAs('', $file, $path);
+        $diskName = $this->disk();
+        $stored = false;
+
+        try {
+            $stored = Storage::disk($diskName)->putFileAs(
+                dirname($path),
+                $file,
+                basename($path)
+            );
+        } catch (\Throwable $e) {
+            report($e);
+            Log::error('attachment upload failed', [
+                'disk' => $diskName,
+                'path' => $path,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        if ($stored === false) {
+            throw ValidationException::withMessages([
+                'file' => $this->uploadFailureMessage($diskName),
+            ]);
+        }
 
         return CaseAttachment::create([
             'institution_id' => $institutionId,
@@ -50,6 +74,18 @@ class AttachmentService
             'size' => (int) $file->getSize(),
             'uploaded_by' => $actor->id,
         ]);
+    }
+
+    /**
+     * رسالة مفهومة للمستخدم بدل صفحة 500، مع تلميح عن المكان اللي غالبًا فيه المشكلة.
+     */
+    private function uploadFailureMessage(string $diskName): string
+    {
+        $hint = $diskName === 'local'
+            ? 'الملفات على التخزين المحلي بتتمسح مع أي إعادة تشغيل على Render، فالأفضل تخزين s3.'
+            : 'راجع إعدادات التخزين في متغيرات البيئة: المفاتيح، اسم الـ bucket، الـ endpoint، والـ region.';
+
+        return 'تعذر رفع المرفق على التخزين ('.$diskName.'). '.$hint;
     }
 
     public function delete(CaseAttachment $attachment): void

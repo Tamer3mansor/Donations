@@ -12,6 +12,12 @@ use Illuminate\Support\Facades\DB;
 
 class CaseService
 {
+    /**
+     * عدد المرفقات اللي فشل رفعها في آخر عملية — عشان الكونترولر يعرض تحذير
+     * بدل ما يضيع الحالة كلها بسبب مشكلة في التخزين.
+     */
+    public int $failedAttachments = 0;
+
     public function __construct(
         private readonly TenantContext $tenant,
         private readonly AttachmentService $attachments,
@@ -36,9 +42,7 @@ class CaseService
                 'created_by' => $actor->id,
             ]);
 
-            foreach ($files as $file) {
-                $this->attachments->store($case, $file, $actor);
-            }
+            $this->storeFiles($case, $files, $actor);
 
             return $case;
         });
@@ -63,12 +67,32 @@ class CaseService
 
             $case->save();
 
-            foreach ($files as $file) {
-                $this->attachments->store($case, $file, $actor);
-            }
+            $this->storeFiles($case, $files, $actor);
 
             return $case;
         });
+    }
+
+    /**
+     * رفع المرفقات واحد واحد. أي ملف بيفشل بيتسجل في اللوج وبيتعدّ،
+     * والحالة نفسها بتتحفظ — أحسن من إن المستخدم يخسر كل البيانات.
+     *
+     * @param  array<int, UploadedFile>  $files
+     */
+    private function storeFiles(DonationCase $case, array $files, User $actor): void
+    {
+        foreach ($files as $file) {
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+
+            try {
+                $this->attachments->store($case, $file, $actor);
+            } catch (\Throwable $e) {
+                $this->failedAttachments++;
+                report($e);
+            }
+        }
     }
 
     public function delete(DonationCase $case): void

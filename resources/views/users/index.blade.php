@@ -20,14 +20,24 @@
                         <td>{{ $user->roleLabel() }}</td>
                         <td>{{ $user->is_active ? 'نشط' : 'موقوف' }}</td>
                         <td>
-                            @can('delete', $user)
-                                <form method="POST" action="{{ route('users.destroy', $user) }}"
-                                      onsubmit="return confirm('إيقاف الحساب؟');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-danger btn-sm">إيقاف</button>
-                                </form>
-                            @endcan
+                            @if($user->is_active)
+                                @can('delete', $user)
+                                    <form method="POST" action="{{ route('users.destroy', $user) }}"
+                                          onsubmit="return confirm('إيقاف الحساب؟ هيقفل عليه الدخول، والبيانات والحركات القديمة بتفضل زي ما هي. تقدر ترجّعه بـ تنشيط.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-danger btn-sm">إيقاف</button>
+                                    </form>
+                                @endcan
+                            @else
+                                @can('delete', $user)
+                                    <form method="POST" action="{{ route('users.activate', $user) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-ghost btn-sm">تنشيط</button>
+                                    </form>
+                                @endcan
+                            @endif
                         </td>
                     </tr>
                 @endforeach
